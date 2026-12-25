@@ -679,10 +679,7 @@ dialog h2{padding:0}
 .planActions a{color:var(--primary);font-weight:600;text-underline-offset:4px}
 .planActions a:not([href]){opacity:.55}
 #planError{color:var(--red);overflow-wrap:anywhere}
-#planSource{margin-top:12px;overflow-wrap:anywhere}
-.planFilters{display:grid;grid-template-columns:1fr 1fr 1.3fr auto;align-items:end;gap:12px;margin:16px 0}
-.planFilters label{display:grid;min-width:0;gap:6px;font-weight:600}
-.planFilters select{width:100%;min-width:0}
+#planSource{margin:12px 0;overflow-wrap:anywhere}
 .planSim{background:var(--soft);padding:16px;border-radius:12px;margin-bottom:10px}
 .planSim>div:first-child{flex:1 1 260px}
 .planSim>div{min-width:0;overflow-wrap:anywhere}
@@ -691,7 +688,7 @@ dialog h2{padding:0}
 .planSim strong{display:block;margin-top:4px}
 #pDiscount{margin:10px 0 0;cursor:pointer}
 #planTable td:first-child{max-width:34vw;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:850px){.planFilters{grid-template-columns:repeat(2,minmax(0,1fr))}.planPad{padding:0 12px 14px}}
+@media(max-width:850px){.planPad{padding:0 12px 14px}}
 </style></head><body>
     <svg class="sprite" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -891,12 +888,6 @@ dialog h2{padding:0}
    </div>
    <div class="note" id="planSource"></div>
    <div id="planError" role="alert"></div>
-   <div class="planFilters">
-    <label>Brand<select id="pBrand"></select></label>
-    <label>Marketplace<select id="pMarket"></select></label>
-    <label>Style ID or barcode<input type="search" id="pSearch" placeholder="Search this table"></label>
-    <button id="pReset" class="reset">Reset table</button>
-   </div>
    <div class="planSim">
     <div><label for="pDiscount">Additional discount <output id="pRate">0%</output></label>
     <input id="pDiscount" type="range" min="0" max="90" step="1" value="0"></div>
@@ -1009,18 +1000,8 @@ function renderPlan(rows){
 }
 function setupPlan(){
  $('restorePlan').hidden=!imported;
- $('planSource').textContent=imported?planName+' · Local preview only. Use the table filters below. Reloading clears the upload.':'Demo orders · Dashboard filters and table filters both apply. Upload a five-column file to replace this table locally.';
- ['pBrand','pMarket'].forEach((id,i)=>{
-  const el=$(id),old=el.value;
-  el.replaceChildren(new Option('All',''));
-  for(const v of [...new Set(planRows.map(r=>r[i]))].sort())el.add(new Option(v,v));
-  el.value=[...el.options].some(o=>o.value===old)?old:'';
- });
- filterPlan();
-}
-function filterPlan(){
- const q=$('pSearch').value.trim().toLowerCase(),b=$('pBrand').value,m=$('pMarket').value;
- planMatches=planRows.filter(r=>(!b||b===r[0])&&(!m||m===r[1])&&(!q||r[2].toLowerCase().includes(q)||r[3].toLowerCase().includes(q))).sort((x,y)=>y[4]-x[4]);
+ $('planSource').textContent=imported?planName+' · Local preview only. Reloading clears the upload.':'Demo orders · Dashboard filters apply. Upload a five-column file to replace this table locally.';
+ planMatches=planRows.slice().sort((x,y)=>y[4]-x[4]);
  planLimit=20;drawPlan();
 }
 function drawPlan(){
@@ -1037,13 +1018,10 @@ function drawPlan(){
  csvLink('exportPlan',planMatches.length?[planHeads,...planMatches.map(r=>[...r.slice(0,4),adjusted(r)/100])]:[]);
 }
 $('planMore').onclick=()=>{planLimit+=50;drawPlan()};
-$('pBrand').onchange=$('pMarket').onchange=$('pSearch').oninput=filterPlan;
 $('pDiscount').oninput=drawPlan;
 function clearPlan(){
- for(const id of ['pBrand','pMarket','pSearch'])$(id).value='';
  $('pDiscount').value=0;
 }
-$('pReset').onclick=()=>{clearPlan();filterPlan()};
 $('restorePlan').onclick=()=>{imported=null;clearPlan();$('planError').textContent='';r2()};
 function parsePlanCSV(text){
  const rows=[];let row=[],field='',quoted=false;
