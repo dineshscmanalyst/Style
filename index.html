@@ -877,7 +877,7 @@ dialog h2{padding:0}
    <div><div id="simMsg" style="margin-bottom:8px"></div><div class="scroll"><table id="simTbl"></table></div></div>
   </div>
  </div>
- <section class="card" data-b="plan" aria-labelledby="planHeading">
+ <section class="card" data-b="plan" hidden aria-labelledby="planHeading">
   <h2 id="planHeading"><svg class="icon" aria-hidden="true"><use href="#ico-package"/></svg>Planning and Inventory</h2>
   <div class="sim planLayout">
   <div class="planPad">
@@ -954,7 +954,8 @@ function table(el,head,body,num=[],cls){
 }
 const R=c=>({c});
 const DEPTS=['Planning and Inventory','Buying','Accounts','Sales','Warehouse','Department head'];
-const V2={'Planning and Inventory':['m2','sim','plan','st'],'Buying':['m2','sim','plan','st'],'Accounts':['m2','sim','plan','st'],'Sales':['m2','sim','plan','st'],'Warehouse':['m2','sim','plan','st']};
+const planningDept='Planning and Inventory';
+const V2={[planningDept]:['m2','sim','plan','st']};
 const G2={'Planning and Inventory':[6,7,8,9,18,19,20,21,22],'Buying':[16,17],'Accounts':[3,5],'Sales':[16,17],'Warehouse':[6,7,8,9,18,19,20,21,22]};
 function hideCols(el,idx){el.querySelectorAll('tr').forEach(tr=>{if(tr.children.length>10||tr.children.length>7)idx.forEach(i=>tr.children[i]&&tr.children[i].classList.add('hide'));});}
 /* ---------- Project 2 ---------- */
@@ -1138,7 +1139,7 @@ function r2(){
  const all=MK.map(m=>[m,q(m)]),tot=Array(8).fill(0);all.forEach(([,t])=>t.forEach((v,i)=>tot[i]+=v));
  table($('m2'),['Marketplace','Sold qty','Sold value','Delivered qty','Delivered value','Customer return qty','Customer return value','Courier return qty','Courier return value'],[...all.map(([n,t])=>line(n,t)),line('Total',tot)],[1,2,3,4,5,6,7,8]);
  $('c2').textContent='· '+rows.length.toLocaleString('en-IN')+' styles in view, showing '+Math.min(N2,rows.length)+', '+rows.filter(r=>r.cc[0]-r.cc[1]-r.cc[2]<0).length+' loss-making';
- renderPlan(rows);
+ if(S2.dept===planningDept)renderPlan(rows);
  const mk=S2.m;
  table($('t2'),['Toniq style ID','Barcode','Myntra style ID','Category','Brand','Color','MRP','Selling price','Discount %','Net payout / unit','Sold qty','Sold value','Delivered qty','Delivered value','Cust. return qty','Cust. return value','Courier return qty','Courier return value','Marketing spend','Logistics cost','Net payout','Profit / loss','Profit / loss per unit'],
   rows.slice(0,N2).map(({s,t,cc})=>{const p=cc[0]-cc[1]-cc[2];return{id:s.id,c:[s.id,s.bc,s.my,s.cat,s.brand,s.col,fmt(s.mrp),fmt(s.sp),Math.round(dp(s))+'%',fmt(up(s)),...t.map((v,i)=>i%2?fmt(v):v),fmt(cc[1]),fmt(cc[2]),fmt(cc[0]),pf(p),t[0]?pf(Math.round(p/t[0])):'—']}}),[6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]);
@@ -1180,7 +1181,7 @@ function syncView(count){
   else b.removeAttribute('aria-current');
  });
  document.querySelectorAll('#p2 [data-b]').forEach(el=>{
-  el.hidden=view!=='overview'&&view!==el.dataset.b;
+  el.hidden=(el.dataset.b==='plan'&&S2.dept!==planningDept)||(view!=='overview'&&view!==el.dataset.b);
  });
  $('styleCount').textContent=count.toLocaleString('en-IN')+' styles';
  $('more2').hidden=N2>=count;
