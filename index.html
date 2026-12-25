@@ -673,19 +673,23 @@ dialog h2{padding:0}
 @media(max-width:790px){#brandShow{order:3;flex-basis:100%;max-width:none}.heading{gap:14px}.crumb span,.crumb svg,.action-divider{display:none}.topbar{padding:0 12px;gap:8px}.actions{gap:4px}#f2{grid-template-columns:1fr 1fr}#f2 .chk{grid-column:1/-1}.sim{padding:0 12px 14px}h2{padding:15px;font-size:16px}td,th{padding:10px;font-size:12px}td:first-child,th:first-child{padding-left:10px}}
 @media(max-width:520px){.crumb{display:none}#f2{grid-template-columns:1fr}.heading h1{font-size:22px}.heading{gap:11px}.tools button{padding:0 10px}.actions{margin-left:auto}#brandShow{width:100%}main{padding:16px 12px}#t2 th:first-child{min-width:132px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.planPad{padding:0 20px 18px;font-size:14px;color:var(--text)}
-.planActions{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap}
+.planLayout{align-items:start}
+.planPad{min-width:0;color:var(--text)}
+.planResults{min-width:0}
+#planNote{margin-top:12px}
+#planMore{margin:12px 0 0;max-width:100%}
+.planActions{display:flex;flex-direction:column;align-items:stretch;gap:14px}
 .planActions .more{margin:0;background:var(--accentFill);color:white}
 .planActions a{color:var(--primary);font-weight:600;text-underline-offset:4px}
 .planActions a:not([href]){opacity:.55}
 #planError{color:var(--red);overflow-wrap:anywhere}
 #planSource{margin:12px 0;overflow-wrap:anywhere}
-.planSim{flex:0 1 220px;min-width:0;max-width:100%;background:var(--subtle);border-radius:12px;padding:8px 14px}
+.planSim{border-top:1px solid var(--line);padding-top:14px}
 .planSim label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
 .planSim output{font-size:18px;font-variant-numeric:tabular-nums}
 #pDiscount{display:block;width:100%;margin:4px 0 0;cursor:pointer}
 #planTable td:first-child{max-width:34vw;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:850px){.planPad{padding:0 12px 14px}}
+@media(min-width:901px) and (max-width:1150px){.sim.planLayout{grid-template-columns:215px minmax(0,1fr)}}
 </style></head><body>
     <svg class="sprite" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -875,6 +879,7 @@ dialog h2{padding:0}
  </div>
  <section class="card" data-b="plan" aria-labelledby="planHeading">
   <h2 id="planHeading"><svg class="icon" aria-hidden="true"><use href="#ico-package"/></svg>Planning and Inventory</h2>
+  <div class="sim planLayout">
   <div class="planPad">
    <div class="planActions">
     <button class="more" id="importPlan">↑ Upload CSV / XLSX</button>
@@ -891,9 +896,12 @@ dialog h2{padding:0}
    <div id="planError" role="alert"></div>
    <div class="note" id="discountNote"></div>
   </div>
+  <div class="planResults">
   <div class="scroll"><table id="planTable" aria-labelledby="planHeading"></table></div>
   <div class="note" id="planNote" aria-live="polite"></div>
   <button class="more" id="planMore" aria-controls="planTable">Show more styles and marketplaces</button>
+  </div>
+  </div>
  </section>
  <div class="card" data-b="st"><h2><svg class="icon" aria-hidden="true"><use href="#ico-list"/></svg>Styles <small style="font-weight:400;color:var(--muted)" id="c2"></small></h2><div class="scroll"><table id="t2"></table></div><p><button class="more" id="more2">Show more styles</button></p><div class="note">Click a style row to load it into the simulator. Colour is a placeholder because the style file has no colour column. Click any column heading to sort, and click again to reverse. Profit / loss = net payout minus marketing spend minus logistics cost on shipped orders. Marketing (6 to 12% of selling price per unit) and logistics (₹55 to ₹70 per unit) are placeholder rates.</div></div>
 </div></main></div></div>
