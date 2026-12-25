@@ -673,6 +673,25 @@ dialog h2{padding:0}
 @media(max-width:790px){#brandShow{order:3;flex-basis:100%;max-width:none}.heading{gap:14px}.crumb span,.crumb svg,.action-divider{display:none}.topbar{padding:0 12px;gap:8px}.actions{gap:4px}#f2{grid-template-columns:1fr 1fr}#f2 .chk{grid-column:1/-1}.sim{padding:0 12px 14px}h2{padding:15px;font-size:16px}td,th{padding:10px;font-size:12px}td:first-child,th:first-child{padding-left:10px}}
 @media(max-width:520px){.crumb{display:none}#f2{grid-template-columns:1fr}.heading h1{font-size:22px}.heading{gap:11px}.tools button{padding:0 10px}.actions{margin-left:auto}#brandShow{width:100%}main{padding:16px 12px}#t2 th:first-child{min-width:132px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.planPad{padding:0 20px 18px;font-size:14px;color:var(--text)}
+.planActions,.planSim{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap}
+.planActions .more{margin:0;background:var(--accentFill);color:white}
+.planActions a{color:var(--primary);font-weight:600;text-underline-offset:4px}
+.planActions a:not([href]){opacity:.55}
+#planError{color:var(--red);overflow-wrap:anywhere}
+#planSource{margin-top:12px;overflow-wrap:anywhere}
+.planFilters{display:grid;grid-template-columns:1fr 1fr 1.3fr auto;align-items:end;gap:12px;margin:16px 0}
+.planFilters label{display:grid;min-width:0;gap:6px;font-weight:600}
+.planFilters select{width:100%;min-width:0}
+.planSim{background:var(--soft);padding:16px;border-radius:12px;margin-bottom:10px}
+.planSim>div:first-child{flex:1 1 260px}
+.planSim>div{min-width:0;overflow-wrap:anywhere}
+.planSim output,.planSim strong{color:var(--primary);font-weight:700;font-size:18px}
+.planSim output{float:right}
+.planSim strong{display:block;margin-top:4px}
+#pDiscount{margin:10px 0 0;cursor:pointer}
+#planTable td:first-child{max-width:34vw;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:850px){.planFilters{grid-template-columns:repeat(2,minmax(0,1fr))}.planPad{padding:0 12px 14px}}
 </style></head><body>
     <svg class="sprite" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -862,6 +881,30 @@ dialog h2{padding:0}
  </div>
  <section class="card" data-b="plan" aria-labelledby="planHeading">
   <h2 id="planHeading"><svg class="icon" aria-hidden="true"><use href="#ico-package"/></svg>Planning and Inventory</h2>
+  <div class="planPad">
+   <div class="planActions">
+    <button class="more" id="importPlan">↑ Upload CSV / XLSX</button>
+    <input type="file" id="planFile" accept=".csv,.xlsx" hidden>
+    <a id="exportPlan" download="Planning-and-Inventory.csv">Download filtered CSV ↓</a>
+    <a id="templatePlan" download="Planning-template.csv">Download template</a>
+    <button class="reset" id="restorePlan" hidden>Restore demo</button>
+   </div>
+   <div class="note" id="planSource"></div>
+   <div id="planError" role="alert"></div>
+   <div class="planFilters">
+    <label>Brand<select id="pBrand"></select></label>
+    <label>Marketplace<select id="pMarket"></select></label>
+    <label>Style ID or barcode<input type="search" id="pSearch" placeholder="Search this table"></label>
+    <button id="pReset" class="reset">Reset table</button>
+   </div>
+   <div class="planSim">
+    <div><label for="pDiscount">Additional discount <output id="pRate">0%</output></label>
+    <input id="pDiscount" type="range" min="0" max="90" step="1" value="0"></div>
+    <div>Original payout<strong id="pBase"></strong></div>
+    <div>Estimated payout<strong id="pTotal"></strong></div>
+   </div>
+   <div class="note">This slider reduces positive net payouts by the selected percentage. Negative adjustments stay unchanged. It does not recalculate marketplace fees. The download includes every matching row at the displayed rate.</div>
+  </div>
   <div class="scroll"><table id="planTable" aria-labelledby="planHeading"></table></div>
   <div class="note" id="planNote" aria-live="polite"></div>
   <button class="more" id="planMore" aria-controls="planTable">Show more styles and marketplaces</button>
@@ -940,25 +983,167 @@ const S2={};let N2=20,SEL2=null;
 mkF($('f2'),[['dept','Department','sel',DEPTS],['brand','Brand','sel',BR],['cat','Category','sel',CA],['m','Marketplace name','sel',MK],['loss','Loss-making styles only','check'],['q','Search','text']],S2,()=>{N2=20;const cs=$('f2').querySelectorAll('select')[2],list=[...new Set(ST.filter(s=>!S2.brand||s.brand===S2.brand).map(s=>s.cat))];if(S2.cat&&!list.includes(S2.cat))S2.cat='';const cur=S2.cat;cs.length=1;list.forEach(v=>cs.add(new Option(v,v)));cs.value=cur;r2();});
 $('dl').innerHTML=ST.map(s=>`<option value="${s.id}">`).join('');
 const hit=(s,q)=>!q||(s.id+' '+s.bc+' '+s.my).toLowerCase().includes(q.toLowerCase());
-function renderPlan(rows){
- const entries=[];
- for(const {s} of rows){
-  for(const m of S2.m?[S2.m]:MK){
-   entries.push({s,m,payout:CG[s.id]?.[m]?.[0]??0});
-  }
- }
- entries.sort((a,b)=>b.payout-a.payout);
- let limit=20;
- function draw(){
-  const visible=entries.slice(0,limit);
-  const body=visible.map(({s,m,payout})=>({c:[s.brand,m,s.id,s.bc,'₹'+payout.toLocaleString('en-IN')]}));
-  table($('planTable'),['Brand','Marketplace Name','Style ID','Barcode','Net Payout'],body,[4]);
-  $('planNote').textContent='Showing '+visible.length+' of '+entries.length.toLocaleString('en-IN')+' style and marketplace combinations. Net payout totals delivered units after marketplace fees in the demo orders. ₹0 includes combinations without deliveries.';
-  $('planMore').hidden=limit>=entries.length;
- }
- $('planMore').onclick=()=>{limit+=50;draw()};
- draw();
+const planHeads=['Brand','Marketplace Name','Style ID','Barcode','Net Payout'];
+let imported=null, planRows=[], planMatches=[], planLimit=20, planName='';
+const money=n=>'₹'+(n/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+const safeText=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function csvLink(id,rows){
+ const a=$(id);
+ if(a.hasAttribute('href'))URL.revokeObjectURL(a.href);
+ if(!rows.length){a.removeAttribute('href');return}
+ const quote=v=>{
+  let s=String(v);
+  if(typeof v==='string'&&/^[\s]*[=+@-]/.test(s))s="'"+s;
+  return '"'+s.replaceAll('"','""')+'"';
+ };
+ const csv=rows.map(r=>r.map(quote).join(',')).join('\r\n');
+ a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
 }
+csvLink('templatePlan',[planHeads]);
+function renderPlan(rows){
+ if(imported) return;
+ planRows=[];
+ for(const {s} of rows)for(const m of S2.m?[S2.m]:MK)
+  planRows.push([s.brand,m,s.id,s.bc,(CG[s.id]?.[m]?.[0]??0)*100]);
+ setupPlan();
+}
+function setupPlan(){
+ $('restorePlan').hidden=!imported;
+ $('planSource').textContent=imported?planName+' · Local preview only. Use the table filters below. Reloading clears the upload.':'Demo orders · Dashboard filters and table filters both apply. Upload a five-column file to replace this table locally.';
+ ['pBrand','pMarket'].forEach((id,i)=>{
+  const el=$(id),old=el.value;
+  el.replaceChildren(new Option('All',''));
+  for(const v of [...new Set(planRows.map(r=>r[i]))].sort())el.add(new Option(v,v));
+  el.value=[...el.options].some(o=>o.value===old)?old:'';
+ });
+ filterPlan();
+}
+function filterPlan(){
+ const q=$('pSearch').value.trim().toLowerCase(),b=$('pBrand').value,m=$('pMarket').value;
+ planMatches=planRows.filter(r=>(!b||b===r[0])&&(!m||m===r[1])&&(!q||r[2].toLowerCase().includes(q)||r[3].toLowerCase().includes(q))).sort((x,y)=>y[4]-x[4]);
+ planLimit=20;drawPlan();
+}
+function drawPlan(){
+ const rate=+$('pDiscount').value;
+ const adjusted=r=>r[4]>0?Math.round(r[4]*(100-rate)/100):r[4];
+ $('pRate').textContent=rate+'%';
+ $('pBase').textContent=money(sum(planMatches,r=>r[4]));
+ $('pTotal').textContent=money(sum(planMatches,adjusted));
+ const displayed=planMatches.slice(0,planLimit);
+ table($('planTable'),[...planHeads.slice(0,4),rate?'Net Payout (−'+rate+'%)':'Net Payout'],displayed.map(r=>({c:[...r.slice(0,4).map(safeText),money(adjusted(r))]})),[4]);
+ $('planNote').textContent='Showing '+displayed.length+' of '+planMatches.length.toLocaleString('en-IN')+' matching rows';
+ $('planMore').hidden=planLimit>=planMatches.length;
+ $('exportPlan').download='Planning-and-Inventory-'+rate+'pct.csv';
+ csvLink('exportPlan',planMatches.length?[planHeads,...planMatches.map(r=>[...r.slice(0,4),adjusted(r)/100])]:[]);
+}
+$('planMore').onclick=()=>{planLimit+=50;drawPlan()};
+$('pBrand').onchange=$('pMarket').onchange=$('pSearch').oninput=filterPlan;
+$('pDiscount').oninput=drawPlan;
+function clearPlan(){
+ for(const id of ['pBrand','pMarket','pSearch'])$(id).value='';
+ $('pDiscount').value=0;
+}
+$('pReset').onclick=()=>{clearPlan();filterPlan()};
+$('restorePlan').onclick=()=>{imported=null;clearPlan();$('planError').textContent='';r2()};
+function parsePlanCSV(text){
+ const rows=[];let row=[],field='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(quoted&&text[i+1]==='"'){field+='"';i++}
+   else quoted=!quoted;
+  }else if(!quoted&&(c===','||c==='\r'||c==='\n')){
+   row.push(field);field='';
+   if(c!==','){rows.push(row);row=[];if(c==='\r'&&text[i+1]==='\n')i++}
+  }else field+=c;
+ }
+ if(quoted)throw Error('Unclosed CSV quote.');
+ row.push(field);rows.push(row);return rows;
+}
+// Read the first worksheet from an ordinary, unencrypted XLSX package.
+async function parsePlanBook(buffer){
+ const data=new DataView(buffer),u16=p=>data.getUint16(p,true),u32=p=>data.getUint32(p,true);
+ let end=data.byteLength-22;
+ while(end>=0&&u32(end)!==0x06054b50)end--;
+ if(end<0)throw Error('Invalid XLSX file.');
+ let pos=u32(end+16),budget=24000000;
+ const files=new Map(),decoder=new TextDecoder();
+ for(let n=u16(end+10);n>0;n--){
+  if(u32(pos)!==0x02014b50)throw Error('Invalid spreadsheet directory.');
+  const length=u16(pos+28),path=decoder.decode(new Uint8Array(buffer,pos+46,length));
+  files.set(path,{method:u16(pos+10),bytes:u32(pos+20),size:u32(pos+24),start:u32(pos+42)});
+  pos+=46+length+u16(pos+30)+u16(pos+32);
+ }
+ async function xml(path){
+  const f=files.get(path);
+  if(!f||![0,8].includes(f.method))throw Error('Unsupported workbook. Save as CSV and try again.');
+  const p=f.start+30+u16(f.start+26)+u16(f.start+28);
+  let stream=new Blob([new Uint8Array(buffer,p,f.bytes)]).stream();
+  if(f.method)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader=stream.getReader(),chunks=[];
+  while(true){
+   const {value,done}=await reader.read();if(done)break;
+   if((budget-=value.length)<0){await reader.cancel();throw Error('Workbook is too large.')}
+   chunks.push(value);
+  }
+  const raw=await new Blob(chunks).text();
+  if(/<!DOCTYPE/i.test(raw))throw Error('Unsupported XML.');
+  const doc=new DOMParser().parseFromString(raw,'application/xml');
+  if(doc.querySelector('parsererror'))throw Error('Invalid spreadsheet XML.');
+  return doc;
+ }
+ const nodes=(el,name)=>Array.from(el.getElementsByTagNameNS('*',name));
+ const sheet=nodes(await xml('xl/workbook.xml'),'sheet')[0];
+ const id=sheet.getAttribute('r:id')||Array.from(sheet.attributes).find(a=>a.localName==='id')?.value;
+ const rel=nodes(await xml('xl/_rels/workbook.xml.rels'),'Relationship').find(r=>r.getAttribute('Id')===id);
+ const path=new URL(rel.getAttribute('Target'),'https://local.invalid/xl/').pathname.slice(1);
+ const str=el=>nodes(el,'t').map(t=>t.textContent).join('');
+ const shared=files.has('xl/sharedStrings.xml')?nodes(await xml('xl/sharedStrings.xml'),'si').map(str):[];
+ return nodes(await xml(path),'row').map(row=>{
+  const out=[];
+  for(const c of nodes(row,'c')){
+   const ref=c.getAttribute('r')?.match(/^[A-Z]+/)?.[0];
+   const col=ref?[...ref].reduce((a,v)=>a*26+v.charCodeAt(0)-64,0)-1:out.length;
+   if(col>255)continue;
+   const t=c.getAttribute('t'),v=nodes(c,'v')[0]?.textContent||'';
+   out[col]=t==='s'?shared[+v]:t==='inlineStr'?str(c):v;
+  }
+  return out;
+ });
+}
+function normalizePlan(rows){
+ const key=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+ const nonempty=r=>r.some(v=>String(v??'').trim());
+ const head=rows.findIndex(nonempty);
+ if(head<0)throw Error('The file is empty.');
+ const keys=rows[head].map(key);
+ const cols=planHeads.map(h=>keys.indexOf(key(h)));
+ if(cols.includes(-1))throw Error('Required columns — '+planHeads.join(', ')+'.');
+ const valid=[];
+ for(let i=head+1;i<rows.length;i++){
+  const row=rows[i];if(!nonempty(row))continue;
+  const values=cols.map(c=>String(row[c]??'').trim());
+  if(/^toniq\s*kids$/i.test(values[0]))continue;
+  const amount=values[4].replace(/[₹,\s]/g,'');
+  if(values.some(v=>!v)||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(amount)||!Number.isSafeInteger(Math.round(Number(amount)*100)))throw Error('Check the identifiers and net payout on row '+(i+1)+'.');
+  values[4]=Math.round(Number(amount)*100);
+  valid.push(values);
+ }
+ if(!valid.length)throw Error('No eligible rows. TONIQ Kids is excluded.');
+ return valid;
+}
+$('importPlan').onclick=()=>$('planFile').click();
+$('planFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ e.target.value='';$('importPlan').disabled=true;$('planError').textContent='';
+ try{
+  if(file.size>10000000)throw Error('Select a file under 10 MB.');
+  if(!/\.(csv|xlsx)$/i.test(file.name))throw Error('Use CSV or XLSX.');
+  const data=/\.csv$/i.test(file.name)?parsePlanCSV(await file.text()):await parsePlanBook(await file.arrayBuffer());
+  imported=normalizePlan(data);planName=file.name;planRows=imported;clearPlan();setupPlan();
+ }catch(err){$('planError').textContent='Upload failed. '+err.message}
+ finally{$('importPlan').disabled=false}
+};
 function r2(){
  const rows=ST.filter(s=>(!S2.brand||s.brand===S2.brand)&&(!S2.cat||s.cat===S2.cat)&&hit(s,S2.q)&&(!S2.loss||(c=>c[0]-c[1]-c[2]<0)(met2(s.id,S2.m)))).map(s=>({s,t:met(s.id,S2.m),cc:met2(s.id,S2.m)})).sort((a,b)=>{const f=SK[SORT.k]||SK[10],x=f(a),y=f(b);return(typeof x==='string'?x.localeCompare(y):x-y)*SORT.d;});
  const q=(m)=>{const t=Array(8).fill(0);rows.forEach(r=>(AG[r.s.id]&&AG[r.s.id][m]||[]).forEach((v,i)=>t[i]+=v));return t;};
