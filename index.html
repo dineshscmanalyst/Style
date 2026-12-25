@@ -674,17 +674,16 @@ dialog h2{padding:0}
 @media(max-width:520px){.crumb{display:none}#f2{grid-template-columns:1fr}.heading h1{font-size:22px}.heading{gap:11px}.tools button{padding:0 10px}.actions{margin-left:auto}#brandShow{width:100%}main{padding:16px 12px}#t2 th:first-child{min-width:132px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .planPad{padding:0 20px 18px;font-size:14px;color:var(--text)}
-.planActions,.planSim{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap}
+.planActions{display:flex;align-items:center;gap:14px 22px;flex-wrap:wrap}
 .planActions .more{margin:0;background:var(--accentFill);color:white}
 .planActions a{color:var(--primary);font-weight:600;text-underline-offset:4px}
 .planActions a:not([href]){opacity:.55}
 #planError{color:var(--red);overflow-wrap:anywhere}
 #planSource{margin:12px 0;overflow-wrap:anywhere}
-.planSim{background:var(--soft);padding:16px;border-radius:12px;margin-bottom:10px}
-.planSim>div:first-child{flex:1 1 260px}
-.planSim>div{min-width:0;overflow-wrap:anywhere}
-.planSim output{display:block;margin-top:5px}
-#pDiscount{margin:10px 0 0;cursor:pointer}
+.planSim{flex:0 1 220px;min-width:0;max-width:100%;background:var(--subtle);border-radius:12px;padding:8px 14px}
+.planSim label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
+.planSim output{font-size:18px;font-variant-numeric:tabular-nums}
+#pDiscount{display:block;width:100%;margin:4px 0 0;cursor:pointer}
 #planTable td:first-child{max-width:34vw;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:850px){.planPad{padding:0 12px 14px}}
 </style></head><body>
@@ -882,14 +881,14 @@ dialog h2{padding:0}
     <input type="file" id="planFile" accept=".csv,.xlsx" hidden>
     <a id="exportPlan" download="Planning-and-Inventory.csv">Download filtered CSV ↓</a>
     <a id="templatePlan" download="Planning-template.csv">Download template</a>
-    <button class="reset" id="restorePlan" hidden>Restore demo</button>
-   </div>
-   <div class="note" id="planSource"></div>
-   <div id="planError" role="alert"></div>
    <div class="planSim">
     <div><label for="pDiscount">Discount % <output class="big" id="pRate">0%</output></label>
     <input id="pDiscount" type="range" min="0" max="90" step="1" value="0"></div>
    </div>
+    <button class="reset" id="restorePlan" hidden>Restore demo</button>
+   </div>
+   <div class="note" id="planSource"></div>
+   <div id="planError" role="alert"></div>
    <div class="note" id="discountNote"></div>
   </div>
   <div class="scroll"><table id="planTable" aria-labelledby="planHeading"></table></div>
