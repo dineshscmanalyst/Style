@@ -863,7 +863,8 @@ dialog h2{padding:0}
  <section class="card" data-b="plan" aria-labelledby="planHeading">
   <h2 id="planHeading"><svg class="icon" aria-hidden="true"><use href="#ico-package"/></svg>Planning and Inventory</h2>
   <div class="scroll"><table id="planTable" aria-labelledby="planHeading"></table></div>
-  <div class="note" id="planNote"></div>
+  <div class="note" id="planNote" aria-live="polite"></div>
+  <button class="more" id="planMore" aria-controls="planTable">Show more styles and marketplaces</button>
  </section>
  <div class="card" data-b="st"><h2><svg class="icon" aria-hidden="true"><use href="#ico-list"/></svg>Styles <small style="font-weight:400;color:var(--muted)" id="c2"></small></h2><div class="scroll"><table id="t2"></table></div><p><button class="more" id="more2">Show more styles</button></p><div class="note">Click a style row to load it into the simulator. Colour is a placeholder because the style file has no colour column. Click any column heading to sort, and click again to reverse. Profit / loss = net payout minus marketing spend minus logistics cost on shipped orders. Marketing (6 to 12% of selling price per unit) and logistics (₹55 to ₹70 per unit) are placeholder rates.</div></div>
 </div></main></div></div>
@@ -875,7 +876,9 @@ const rnd=(s=>()=>(s=(s*1664525+1013904223)%4294967296)/4294967296)(21);
 const MK=['NYKAA_FASHION','MYNTRAPPMP','AJIO_OMNI','NYKAA_COM','TATACLIQ'];
 const COM={NYKAA_FASHION:.28,MYNTRAPPMP:.32,AJIO_OMNI:.30,NYKAA_COM:.25,TATACLIQ:.27},FEE=45;
 const COL=['Gold','Silver','Rose Gold','Black','Multicolour','White','Oxidised','Maroon'];
-const ST=RAW.map((a,i)=>({id:a[0],bc:a[1],my:a[2],cat:a[3],brand:a[4],mrp:a[5],sp:Math.round(a[6]),col:COL[(i*5+a[0].length)%COL.length]}));
+const sampleStyles=RAW.map((a,i)=>({id:a[0],bc:a[1],my:a[2],cat:a[3],brand:a[4],mrp:a[5],sp:Math.round(a[6]),col:COL[(i*5+a[0].length)%COL.length]}));
+const included=s=>s.brand.trim().toUpperCase()!=='TONIQ KIDS';
+const ST=sampleStyles.filter(included);
 const BR=[...new Set(ST.map(s=>s.brand))],CA=[...new Set(ST.map(s=>s.cat))];
 const DAY=864e5,T0=new Date('2026-01-01T00:00:00'),NOW=new Date('2026-12-17T00:00:00');
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
@@ -883,7 +886,7 @@ const fmt=n=>'₹'+(n>=1e7?(n/1e7).toFixed(2)+' Cr':n>=1e5?(n/1e5).toFixed(2)+' 
 const pay=(m,sp)=>Math.max(0,Math.round(sp*(1-COM[m])-FEE));
 
 // generated orders on the real styles
-const SEL=ST.filter(s=>s.sp>0),O=[],MW=[.2,.55,.75,.9,1];
+const SEL=sampleStyles.filter(s=>s.sp>0),O=[],MW=[.2,.55,.75,.9,1];
 for(let i=0;i<9000;i++){
  const s=SEL[(Math.floor(SEL.length*Math.pow(rnd(),2.2))*7919)%SEL.length],r0=rnd(),m=MK[MW.findIndex(w=>r0<w)];
  rnd(); // Preserve the original sample order sequence.
@@ -891,7 +894,7 @@ for(let i=0;i<9000;i++){
  let st=rec&&r<.3?'Pending':rec&&r<.5?'Packed':x<.05?'Cancelled':x<.77?'Delivered':x<.89?'Customer return':x<.98?'Courier return':'In transit';
  const ship=!['Cancelled','Pending','Packed'].includes(st),v=s.sp*q;
  if(ship) rnd(); // Keep subsequent sample orders unchanged.
- O.push({s,m,q,v,st,ship,pay:st==='Delivered'?pay(m,s.sp)*q:0});
+ if(included(s)) O.push({s,m,q,v,st,ship,pay:st==='Delivered'?pay(m,s.sp)*q:0});
 }
 
 function mkF(box,defs,S,cb){
@@ -938,17 +941,23 @@ mkF($('f2'),[['dept','Department','sel',DEPTS],['brand','Brand','sel',BR],['cat'
 $('dl').innerHTML=ST.map(s=>`<option value="${s.id}">`).join('');
 const hit=(s,q)=>!q||(s.id+' '+s.bc+' '+s.my).toLowerCase().includes(q.toLowerCase());
 function renderPlan(rows){
- const groups=new Map(), total=[0,0,0,0,0,0];
- for(const {s,t} of rows){
-  if(!groups.has(s.brand))groups.set(s.brand,[0,0,0,0,0,0]);
-  const group=groups.get(s.brand);
-  [1,Number(t[0]===0),t[0],t[2],t[4],t[6]].forEach((v,i)=>{group[i]+=v;total[i]+=v});
+ const entries=[];
+ for(const {s} of rows){
+  for(const m of S2.m?[S2.m]:MK){
+   entries.push({s,m,payout:CG[s.id]?.[m]?.[0]??0});
+  }
  }
- const line=([name,values])=>({c:[name,...values.map(v=>v.toLocaleString('en-IN'))]});
- const body=[...groups].sort((a,b)=>b[1][2]-a[1][2]).map(line);
- if(body.length)body.push({...line(['Total',total]),tot:true});
- table($('planTable'),['Brand','Styles','Styles without shipments','Units shipped','Units delivered','Customer returns','Courier returns'],body,[1,2,3,4,5,6]);
- $('planNote').textContent=(S2.m||'All marketplaces')+' · Quantities use demo orders. Stock on hand is unavailable. Styles without shipments may still have inventory.';
+ entries.sort((a,b)=>b.payout-a.payout);
+ let limit=20;
+ function draw(){
+  const visible=entries.slice(0,limit);
+  const body=visible.map(({s,m,payout})=>({c:[s.brand,m,s.id,s.bc,'₹'+payout.toLocaleString('en-IN')]}));
+  table($('planTable'),['Brand','Marketplace Name','Style ID','Barcode','Net Payout'],body,[4]);
+  $('planNote').textContent='Showing '+visible.length+' of '+entries.length.toLocaleString('en-IN')+' style and marketplace combinations. Net payout totals delivered units after marketplace fees in the demo orders. ₹0 includes combinations without deliveries.';
+  $('planMore').hidden=limit>=entries.length;
+ }
+ $('planMore').onclick=()=>{limit+=50;draw()};
+ draw();
 }
 function r2(){
  const rows=ST.filter(s=>(!S2.brand||s.brand===S2.brand)&&(!S2.cat||s.cat===S2.cat)&&hit(s,S2.q)&&(!S2.loss||(c=>c[0]-c[1]-c[2]<0)(met2(s.id,S2.m)))).map(s=>({s,t:met(s.id,S2.m),cc:met2(s.id,S2.m)})).sort((a,b)=>{const f=SK[SORT.k]||SK[10],x=f(a),y=f(b);return(typeof x==='string'?x.localeCompare(y):x-y)*SORT.d;});
