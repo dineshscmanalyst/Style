@@ -683,9 +683,7 @@ dialog h2{padding:0}
 .planSim{background:var(--soft);padding:16px;border-radius:12px;margin-bottom:10px}
 .planSim>div:first-child{flex:1 1 260px}
 .planSim>div{min-width:0;overflow-wrap:anywhere}
-.planSim output,.planSim strong{color:var(--primary);font-weight:700;font-size:18px}
-.planSim output{float:right}
-.planSim strong{display:block;margin-top:4px}
+.planSim output{display:block;margin-top:5px}
 #pDiscount{margin:10px 0 0;cursor:pointer}
 #planTable td:first-child{max-width:34vw;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:850px){.planPad{padding:0 12px 14px}}
@@ -889,12 +887,10 @@ dialog h2{padding:0}
    <div class="note" id="planSource"></div>
    <div id="planError" role="alert"></div>
    <div class="planSim">
-    <div><label for="pDiscount">Additional discount <output id="pRate">0%</output></label>
+    <div><label for="pDiscount">Discount % <output class="big" id="pRate">0%</output></label>
     <input id="pDiscount" type="range" min="0" max="90" step="1" value="0"></div>
-    <div>Original payout<strong id="pBase"></strong></div>
-    <div>Estimated payout<strong id="pTotal"></strong></div>
    </div>
-   <div class="note">This slider reduces positive net payouts by the selected percentage. Negative adjustments stay unchanged. It does not recalculate marketplace fees. The download includes every matching row at the displayed rate.</div>
+   <div class="note" id="discountNote"></div>
   </div>
   <div class="scroll"><table id="planTable" aria-labelledby="planHeading"></table></div>
   <div class="note" id="planNote" aria-live="polite"></div>
@@ -990,28 +986,31 @@ function csvLink(id,rows){
  const csv=rows.map(r=>r.map(quote).join(',')).join('\r\n');
  a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
 }
-csvLink('templatePlan',[planHeads]);
+csvLink('templatePlan',[[...planHeads,'MRP','Delivered Qty']]);
+const discountedPrice=(mrp,d)=>Math.round(mrp*(1-d/100));
 function renderPlan(rows){
  if(imported) return;
  planRows=[];
  for(const {s} of rows)for(const m of S2.m?[S2.m]:MK)
-  planRows.push([s.brand,m,s.id,s.bc,(CG[s.id]?.[m]?.[0]??0)*100]);
+  planRows.push([s.brand,m,s.id,s.bc,(CG[s.id]?.[m]?.[0]??0)*100,s.mrp,AG[s.id]?.[m]?.[2]??0]);
  setupPlan();
 }
 function setupPlan(){
  $('restorePlan').hidden=!imported;
- $('planSource').textContent=imported?planName+' · Local preview only. Reloading clears the upload.':'Demo orders · Dashboard filters apply. Upload a five-column file to replace this table locally.';
+ $('planSource').textContent=imported?planName+' · Local preview only. Reloading clears the upload.':'Demo orders · Dashboard filters apply. Upload a file to replace this table locally.';
  planMatches=planRows.slice().sort((x,y)=>y[4]-x[4]);
  planLimit=20;drawPlan();
 }
 function drawPlan(){
  const rate=+$('pDiscount').value;
- const adjusted=r=>r[4]>0?Math.round(r[4]*(100-rate)/100):r[4];
+ const eligible=r=>r[5]>0&&Number.isSafeInteger(r[6])&&r[6]>=0&&Object.hasOwn(COM,r[1]);
+ const adjusted=r=>eligible(r)?pay(r[1],discountedPrice(r[5],rate))*r[6]*100:r[4];
+ const skipped=planMatches.filter(r=>!eligible(r)).length;
+ $('pDiscount').disabled=skipped===planMatches.length;
  $('pRate').textContent=rate+'%';
- $('pBase').textContent=money(sum(planMatches,r=>r[4]));
- $('pTotal').textContent=money(sum(planMatches,adjusted));
+ $('discountNote').textContent='Discount applies to MRP. Net payout uses marketplace fees and delivered quantity.'+(skipped?' '+skipped.toLocaleString('en-IN')+' rows keep their existing payout because MRP, Delivered Qty or a supported marketplace is missing.':'');
  const displayed=planMatches.slice(0,planLimit);
- table($('planTable'),[...planHeads.slice(0,4),rate?'Net Payout (−'+rate+'%)':'Net Payout'],displayed.map(r=>({c:[...r.slice(0,4).map(safeText),money(adjusted(r))]})),[4]);
+ table($('planTable'),planHeads,displayed.map(r=>({c:[...r.slice(0,4).map(safeText),money(adjusted(r))]})),[4]);
  $('planNote').textContent='Showing '+displayed.length+' of '+planMatches.length.toLocaleString('en-IN')+' matching rows';
  $('planMore').hidden=planLimit>=planMatches.length;
  $('exportPlan').download='Planning-and-Inventory-'+rate+'pct.csv';
@@ -1105,6 +1104,9 @@ function normalizePlan(rows){
   const amount=values[4].replace(/[₹,\s]/g,'');
   if(values.some(v=>!v)||!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(amount)||!Number.isSafeInteger(Math.round(Number(amount)*100)))throw Error('Check the identifiers and net payout on row '+(i+1)+'.');
   values[4]=Math.round(Number(amount)*100);
+  const mrp=Number(String(row[keys.indexOf('mrp')]??'').replace(/[₹,\s]/g,''));
+  const qty=String(row[keys.indexOf('deliveredqty')]??'').trim();
+  values.push(Number.isFinite(mrp)?mrp:0,qty?Number(qty.replaceAll(',','')):null);
   valid.push(values);
  }
  if(!valid.length)throw Error('No eligible rows. TONIQ Kids is excluded.');
@@ -1146,7 +1148,7 @@ function setSim(id){const s=ST.find(z=>z.id===id);if(!s)return;SEL2=s;$('simSt')
 $('simSt').onchange=()=>setSim($('simSt').value.trim());
 $('dsl').oninput=()=>simUpd();
 function simUpd(){
- const s=SEL2,d=+$('dsl').value,np=Math.round(s.mrp*(1-d/100));
+ const s=SEL2,d=+$('dsl').value,np=discountedPrice(s.mrp,d);
  $('dval').textContent=d+'%';
  $('simInfo').innerHTML=`${s.brand}, ${s.cat}, ${s.col}<br>MRP ${fmt(s.mrp)}. Current selling price ${fmt(s.sp)} at ${Math.round(dp(s))}% discount. New selling price ${fmt(np)}.`;
  const m0=S2.m||'MYNTRAPPMP',a=pay(m0,s.sp),b=pay(m0,np);
