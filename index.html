@@ -860,6 +860,11 @@ dialog h2{padding:0}
    <div><div id="simMsg" style="margin-bottom:8px"></div><div class="scroll"><table id="simTbl"></table></div></div>
   </div>
  </div>
+ <section class="card" data-b="plan" aria-labelledby="planHeading">
+  <h2 id="planHeading"><svg class="icon" aria-hidden="true"><use href="#ico-package"/></svg>Planning and Inventory</h2>
+  <div class="scroll"><table id="planTable" aria-labelledby="planHeading"></table></div>
+  <div class="note" id="planNote"></div>
+ </section>
  <div class="card" data-b="st"><h2><svg class="icon" aria-hidden="true"><use href="#ico-list"/></svg>Styles <small style="font-weight:400;color:var(--muted)" id="c2"></small></h2><div class="scroll"><table id="t2"></table></div><p><button class="more" id="more2">Show more styles</button></p><div class="note">Click a style row to load it into the simulator. Colour is a placeholder because the style file has no colour column. Click any column heading to sort, and click again to reverse. Profit / loss = net payout minus marketing spend minus logistics cost on shipped orders. Marketing (6 to 12% of selling price per unit) and logistics (₹55 to ₹70 per unit) are placeholder rates.</div></div>
 </div></main></div></div>
 <dialog id="guide"><h2>Style Performance</h2><p>This demo combines real style IDs with generated orders. Payouts, marketing costs and logistics rates are estimates.</p><p>Open Filters to narrow the style list. Select a row in Style explorer to test a discount. Use the slider to compare payouts across marketplaces.</p><form method="dialog"><button>Close</button></form></dialog>
@@ -909,7 +914,7 @@ function table(el,head,body,num=[],cls){
 }
 const R=c=>({c});
 const DEPTS=['Planning and Inventory','Buying','Accounts','Sales','Warehouse','Department head'];
-const V2={'Planning and Inventory':['m2','st'],'Buying':['m2','sim','st'],'Accounts':['m2','sim','st'],'Sales':['m2','sim','st'],'Warehouse':['m2','st']};
+const V2={'Planning and Inventory':['m2','plan','st'],'Buying':['m2','sim','plan','st'],'Accounts':['m2','sim','plan','st'],'Sales':['m2','sim','plan','st'],'Warehouse':['m2','sim','plan','st']};
 const G2={'Planning and Inventory':[6,7,8,9,18,19,20,21,22],'Buying':[16,17],'Accounts':[3,5],'Sales':[16,17],'Warehouse':[6,7,8,9,18,19,20,21,22]};
 function hideCols(el,idx){el.querySelectorAll('tr').forEach(tr=>{if(tr.children.length>10||tr.children.length>7)idx.forEach(i=>tr.children[i]&&tr.children[i].classList.add('hide'));});}
 /* ---------- Project 2 ---------- */
@@ -932,6 +937,19 @@ const S2={};let N2=20,SEL2=null;
 mkF($('f2'),[['dept','Department','sel',DEPTS],['brand','Brand','sel',BR],['cat','Category','sel',CA],['m','Marketplace name','sel',MK],['loss','Loss-making styles only','check'],['q','Search','text']],S2,()=>{N2=20;const cs=$('f2').querySelectorAll('select')[2],list=[...new Set(ST.filter(s=>!S2.brand||s.brand===S2.brand).map(s=>s.cat))];if(S2.cat&&!list.includes(S2.cat))S2.cat='';const cur=S2.cat;cs.length=1;list.forEach(v=>cs.add(new Option(v,v)));cs.value=cur;r2();});
 $('dl').innerHTML=ST.map(s=>`<option value="${s.id}">`).join('');
 const hit=(s,q)=>!q||(s.id+' '+s.bc+' '+s.my).toLowerCase().includes(q.toLowerCase());
+function renderPlan(rows){
+ const groups=new Map(), total=[0,0,0,0,0,0];
+ for(const {s,t} of rows){
+  if(!groups.has(s.brand))groups.set(s.brand,[0,0,0,0,0,0]);
+  const group=groups.get(s.brand);
+  [1,Number(t[0]===0),t[0],t[2],t[4],t[6]].forEach((v,i)=>{group[i]+=v;total[i]+=v});
+ }
+ const line=([name,values])=>({c:[name,...values.map(v=>v.toLocaleString('en-IN'))]});
+ const body=[...groups].sort((a,b)=>b[1][2]-a[1][2]).map(line);
+ if(body.length)body.push({...line(['Total',total]),tot:true});
+ table($('planTable'),['Brand','Styles','Styles without shipments','Units shipped','Units delivered','Customer returns','Courier returns'],body,[1,2,3,4,5,6]);
+ $('planNote').textContent=(S2.m||'All marketplaces')+' · Quantities use demo orders. Stock on hand is unavailable. Styles without shipments may still have inventory.';
+}
 function r2(){
  const rows=ST.filter(s=>(!S2.brand||s.brand===S2.brand)&&(!S2.cat||s.cat===S2.cat)&&hit(s,S2.q)&&(!S2.loss||(c=>c[0]-c[1]-c[2]<0)(met2(s.id,S2.m)))).map(s=>({s,t:met(s.id,S2.m),cc:met2(s.id,S2.m)})).sort((a,b)=>{const f=SK[SORT.k]||SK[10],x=f(a),y=f(b);return(typeof x==='string'?x.localeCompare(y):x-y)*SORT.d;});
  const q=(m)=>{const t=Array(8).fill(0);rows.forEach(r=>(AG[r.s.id]&&AG[r.s.id][m]||[]).forEach((v,i)=>t[i]+=v));return t;};
@@ -939,6 +957,7 @@ function r2(){
  const all=MK.map(m=>[m,q(m)]),tot=Array(8).fill(0);all.forEach(([,t])=>t.forEach((v,i)=>tot[i]+=v));
  table($('m2'),['Marketplace','Sold qty','Sold value','Delivered qty','Delivered value','Customer return qty','Customer return value','Courier return qty','Courier return value'],[...all.map(([n,t])=>line(n,t)),line('Total',tot)],[1,2,3,4,5,6,7,8]);
  $('c2').textContent='· '+rows.length.toLocaleString('en-IN')+' styles in view, showing '+Math.min(N2,rows.length)+', '+rows.filter(r=>r.cc[0]-r.cc[1]-r.cc[2]<0).length+' loss-making';
+ renderPlan(rows);
  const mk=S2.m;
  table($('t2'),['Toniq style ID','Barcode','Myntra style ID','Category','Brand','Color','MRP','Selling price','Discount %','Net payout / unit','Sold qty','Sold value','Delivered qty','Delivered value','Cust. return qty','Cust. return value','Courier return qty','Courier return value','Marketing spend','Logistics cost','Net payout','Profit / loss','Profit / loss per unit'],
   rows.slice(0,N2).map(({s,t,cc})=>{const p=cc[0]-cc[1]-cc[2];return{id:s.id,c:[s.id,s.bc,s.my,s.cat,s.brand,s.col,fmt(s.mrp),fmt(s.sp),Math.round(dp(s))+'%',fmt(up(s)),...t.map((v,i)=>i%2?fmt(v):v),fmt(cc[1]),fmt(cc[2]),fmt(cc[0]),pf(p),t[0]?pf(Math.round(p/t[0])):'—']}}),[6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]);
